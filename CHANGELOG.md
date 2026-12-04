@@ -1,3 +1,9 @@
+## 0.4.3
+
+- A screenshot for the pub.dev listing.
+- The example app is now a small softphone: the account folds away on top, with a dial pad and a call button under it. Its Android project moved to Android Gradle Plugin 9.3.1, Kotlin 2.4.20 and Gradle 9.5.0, which Flutter 3.50 needs to build it.
+- Nothing changes in the package itself.
+
 ## 0.4.2
 
 - Dart 3.7 and Flutter 3.29 or newer. `ffi` 2.2.0 already needed Dart 3.7, so 3.4 to 3.6 could not resolve the package anyway. Nothing else changes for apps.

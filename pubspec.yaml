@@ -3,7 +3,7 @@ description: >-
   SIP/VoIP for Flutter. SIP over UDP, RTP, G.711 A-law and u-law, hold and
   resume, blind transfer and DTMF, with native call audio on Android, iOS and
   Windows.
-version: 0.4.2
+version: 0.4.3
 homepage: https://orestislef.gr/
 repository: https://github.com/orestislef/sip_helper
 issue_tracker: https://github.com/orestislef/sip_helper/issues
@@ -13,6 +13,10 @@ topics:
   - rtp
   - audio
   - telephony
+
+screenshots:
+  - description: The example softphone, with the account on top and the dial pad.
+    path: screenshots/softphone.webp
 
 environment:
   sdk: ^3.7.0

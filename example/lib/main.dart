@@ -15,6 +15,7 @@ class SoftphoneApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'sip_helper',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
       home: const SoftphonePage(),
     );
@@ -106,57 +107,95 @@ class _SoftphonePageState extends State<SoftphonePage> {
     setState(() {});
   }
 
+  void _press(String key) => setState(() => _dial.text += key);
+
+  void _erase() {
+    final text = _dial.text;
+    if (text.isEmpty) return;
+    setState(() => _dial.text = text.substring(0, text.length - 1));
+  }
+
   @override
   Widget build(BuildContext context) {
     final calls = sip.calls.values.toList();
+    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('sip_helper softphone'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Icon(
-              Icons.circle,
-              size: 14,
-              color: _registered ? Colors.green : Colors.grey,
-            ),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('sip_helper softphone')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (!_registered) ...[
-            _field(_server, 'Server'),
-            _field(_port, 'Port', number: true),
-            _field(_user, 'Extension'),
-            _field(_password, 'Password', obscure: true),
-          ],
-          FilledButton(
-            onPressed: _busy ? null : _connect,
-            child: Text(_registered ? 'Disconnect' : 'Register'),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ExpansionTile(
+              shape: const Border(),
+              leading: Icon(
+                Icons.circle,
+                size: 14,
+                color: _registered ? Colors.green : Colors.grey,
+              ),
+              title: Text('${_user.text}@${_server.text}'),
+              subtitle: Text(_registered ? 'Registered' : 'Not registered'),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                _field(_server, 'Server'),
+                _field(_port, 'Port', number: true),
+                _field(_user, 'Extension'),
+                _field(_password, 'Password', obscure: true),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _busy ? null : _connect,
+                    child: Text(_registered ? 'Disconnect' : 'Register'),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 24),
+          for (final call in calls)
+            _CallCard(call: call, onChanged: () => setState(() {})),
+          if (_status != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_status!, style: theme.textTheme.bodySmall),
+            ),
+          const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: _field(_dial, 'Number to call', number: true)),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                onPressed: _registered ? _call : null,
-                icon: const Icon(Icons.call),
+              const SizedBox(width: 48),
+              Expanded(
+                child: Text(
+                  _dial.text.isEmpty ? 'Number to call' : _dial.text,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _dial.text.isEmpty
+                      ? theme.textTheme.titleMedium?.copyWith(
+                          color: theme.colorScheme.outline,
+                        )
+                      : theme.textTheme.headlineMedium,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Erase',
+                onPressed: _dial.text.isEmpty ? null : _erase,
+                icon: const Icon(Icons.backspace_outlined),
               ),
             ],
           ),
-          if (_status != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                _status!,
-                style: Theme.of(context).textTheme.bodySmall,
+          const SizedBox(height: 8),
+          _DialPad(onKey: _press),
+          const SizedBox(height: 12),
+          Center(
+            child: SizedBox.square(
+              dimension: 64,
+              child: IconButton.filled(
+                tooltip: 'Call',
+                style: IconButton.styleFrom(backgroundColor: Colors.green),
+                onPressed: _registered ? _call : null,
+                icon: const Icon(Icons.call, size: 32),
               ),
             ),
-          for (final call in calls)
-            _CallCard(call: call, onChanged: () => setState(() {})),
+          ),
         ],
       ),
     );
@@ -174,9 +213,67 @@ class _SoftphonePageState extends State<SoftphonePage> {
         controller: c,
         obscureText: obscure,
         keyboardType: number ? TextInputType.phone : TextInputType.text,
+        onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
           labelText: label,
           border: const OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+}
+
+class _DialPad extends StatelessWidget {
+  final ValueChanged<String> onKey;
+
+  const _DialPad({required this.onKey});
+
+  static const _keys = [
+    ('1', ''),
+    ('2', 'ABC'),
+    ('3', 'DEF'),
+    ('4', 'GHI'),
+    ('5', 'JKL'),
+    ('6', 'MNO'),
+    ('7', 'PQRS'),
+    ('8', 'TUV'),
+    ('9', 'WXYZ'),
+    ('*', ''),
+    ('0', '+'),
+    ('#', ''),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 228),
+        child: GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 20,
+          children: [
+            for (final (digit, letters) in _keys)
+              Material(
+                color: theme.colorScheme.surfaceContainerHighest,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => onKey(digit),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(digit, style: theme.textTheme.headlineSmall),
+                      if (letters.isNotEmpty)
+                        Text(letters, style: theme.textTheme.labelSmall),
+                    ],
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
